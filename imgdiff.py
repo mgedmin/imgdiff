@@ -233,7 +233,8 @@ def tile_images(img1, img2, mask1, mask2, opts):
     img.paste(img1, pos1, mask1)
     img.paste(img2, pos2, mask2)
 
-    ImageDraw.Draw(img).line(separator_line, fill=opts.sepcolor)
+    if S > 0:
+        ImageDraw.Draw(img).line(separator_line, fill=opts.sepcolor)
 
     return img
 

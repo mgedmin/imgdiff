@@ -102,6 +102,59 @@ class TestMain(unittest.TestCase):
         )
 
 
+class TestSpacing(unittest.TestCase):
+
+    def check_spacing(self, orientation, spacing, border):
+        with tempfile.TemporaryDirectory() as tempdir:
+            file1 = os.path.join(tempdir, 'first.png')
+            file2 = os.path.join(tempdir, 'second.png')
+            outfile = os.path.join(tempdir, 'out.png')
+            imgdiff.Image.new('RGB', (1, 1), (255, 0, 0)).save(file1)
+            imgdiff.Image.new('RGB', (1, 1), (0, 0, 255)).save(file2)
+            imgdiff.main([
+                'imgdiff', file1, file2, '-o', outfile,
+                orientation, '--spacing=%d' % spacing,
+                '--border=%d' % border,
+                '--bgcolor=fff', '--sepcolor=000',
+            ])
+            with imgdiff.Image.open(outfile) as image:
+                if orientation == '--lr':
+                    self.assertEqual(image.size, (2 + spacing + 2*border,
+                                                  1 + 2*border))
+                    pixels = [image.getpixel((x, border))
+                              for x in range(image.width)]
+                else:
+                    self.assertEqual(image.size, (1 + 2*border,
+                                                  2 + spacing + 2*border))
+                    pixels = [image.getpixel((border, y))
+                              for y in range(image.height)]
+            white = (255, 255, 255, 255)
+            gap = [white] * spacing
+            if spacing:
+                gap[spacing // 2] = (0, 0, 0, 255)
+            self.assertEqual(
+                pixels,
+                [white] * border + [(255, 0, 0, 255)] + gap
+                + [(0, 0, 255, 255)] + [white] * border,
+            )
+
+    def test_zero_spacing_left_right(self):
+        self.check_spacing('--lr', 0, 0)
+
+    def test_zero_spacing_top_bottom(self):
+        self.check_spacing('--tb', 0, 0)
+
+    def test_zero_spacing_with_border(self):
+        self.check_spacing('--lr', 0, 2)
+        self.check_spacing('--tb', 0, 2)
+
+    def test_positive_spacing(self):
+        for orientation in ('--lr', '--tb'):
+            for spacing in (1, 2, 3):
+                with self.subTest(orientation=orientation, spacing=spacing):
+                    self.check_spacing(orientation, spacing, 2)
+
+
 class TestProgress(unittest.TestCase):
 
     def test_terminal_output(self):
